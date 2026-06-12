@@ -1,8 +1,12 @@
-module.exports = (role) => {
+module.exports = (...allowedRoles) => {
   return (req, res, next) => {
-    if (req.user.role !== role) {
+    const roles = allowedRoles.flat();
+    if (roles.includes('admin')) {
+      roles.push('host'); // host automatically inherits admin rights
+    }
+    if (!roles.includes(req.user?.role)) {
       return res.status(403).json({
-        message: `Access denied. ${role} only.`
+        message: `Access denied. ${roles.join(' or ')} only.`
       });
     }
     next();

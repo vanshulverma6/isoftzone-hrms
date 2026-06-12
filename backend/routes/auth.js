@@ -4,6 +4,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
+const auth = require('../middleware/auth');
 require('dotenv').config();
 
 // SIGNUP
@@ -49,7 +50,18 @@ router.post('/login', async (req, res) => {
       data: { token: refreshToken, userId: user.id, expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) }
     });
 
-    res.json({ message: 'Login successful!', accessToken, refreshToken, user: { id: user.id, name: user.name, email: user.email, role: user.role } });
+    res.json({
+      message: 'Login successful!',
+      accessToken,
+      refreshToken,
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        forcePasswordChange: user.forcePasswordChange
+      }
+    });
   } catch (error) {
     console.error('LOGIN ERROR:', error.message);
     res.status(500).json({ message: 'Server error', error: error.message });
@@ -65,10 +77,39 @@ router.post('/refresh-token', async (req, res) => {
     if (!stored) return res.status(403).json({ message: 'Invalid refresh token' });
 
     const decoded = jwt.verify(refreshToken, process.env.REFRESH_SECRET);
-    const newAccessToken = jwt.sign({ id: decoded.id }, process.env.JWT_SECRET, { expiresIn: '15m' });
+    const user = await prisma.user.findUnique({ where: { id: decoded.id } });
+    if (!user) return res.status(404).json({ message: 'User not found' });
+
+    const newAccessToken = jwt.sign(
+      { id: user.id, role: user.role },
+      process.env.JWT_SECRET,
+      { expiresIn: '15m' }
+    );
     res.json({ accessToken: newAccessToken });
   } catch (err) {
     res.status(403).json({ message: 'Invalid or expired refresh token' });
+  }
+});
+
+// CHANGE PASSWORD (Force-change on first login)
+router.post('/change-password', auth, async (req, res) => {
+  const { newPassword } = req.body;
+  if (!newPassword || newPassword.length < 6) {
+    return res.status(400).json({ message: 'Password must be at least 6 characters long' });
+  }
+  try {
+    const hashed = await bcrypt.hash(newPassword, 10);
+    await prisma.user.update({
+      where: { id: req.user.id },
+      data: {
+        password: hashed,
+        forcePasswordChange: false
+      }
+    });
+    res.json({ message: 'Password updated successfully!' });
+  } catch (err) {
+    console.error('CHANGE PASSWORD ERROR:', err.message);
+    res.status(500).json({ message: 'Server error', error: err.message });
   }
 });
 

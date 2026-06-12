@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
-import { Trash2, Shield, Users } from 'lucide-react';
+import { Trash2, Shield, Users, ShieldAlert, Send } from 'lucide-react';
 import AppLayout from '../components/layout/AppLayout';
 import PageHeader from '../components/ui/PageHeader';
 import DataTable from '../components/ui/DataTable';
@@ -10,6 +10,7 @@ import Button from '../components/ui/Button';
 import Avatar from '../components/ui/Avatar';
 import ConfirmModal from '../components/ui/ConfirmModal';
 import StatCard from '../components/ui/StatCard';
+import GlassCard from '../components/ui/GlassCard';
 import { TableSkeleton } from '../components/ui/Skeleton';
 import { useToast } from '../context/ToastContext';
 import { useTheme } from '../theme/ThemeContext';
@@ -22,6 +23,11 @@ function AdminDashboard() {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [deleteId, setDeleteId] = useState(null);
+
+  // Transfer ownership states
+  const [transferEmail, setTransferEmail] = useState('');
+  const [transferLink, setTransferLink] = useState('');
+  const [transferLoading, setTransferLoading] = useState(false);
 
   const fetchUsers = useCallback(async () => {
     const token = localStorage.getItem('token');
@@ -61,8 +67,29 @@ function AdminDashboard() {
     }
   };
 
-  const adminCount = users.filter(u => u.role === 'admin').length;
-  const employeeCount = users.filter(u => u.role !== 'admin').length;
+  const handleTransferRequest = async (e) => {
+    e.preventDefault();
+    if (!transferEmail) return toast.warning('Please enter an email address');
+    setTransferLoading(true);
+    const token = localStorage.getItem('token');
+    try {
+      const res = await axios.post(
+        `${API_URL}/api/admin/ownership-transfer/request`,
+        { email: transferEmail },
+        { headers: { Authorization: token } }
+      );
+      toast.success(res.data.message);
+      setTransferLink(res.data.inviteLink);
+      setTransferEmail('');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to create transfer request');
+    } finally {
+      setTransferLoading(false);
+    }
+  };
+
+  const adminCount = users.filter(u => u.role === 'admin' || u.role === 'host').length;
+  const employeeCount = users.filter(u => u.role !== 'admin' && u.role !== 'host').length;
   const roles = [...new Set(users.map(u => u.role).filter(Boolean))];
 
   const columns = [
@@ -84,7 +111,7 @@ function AdminDashboard() {
       key: 'role',
       label: 'Role',
       render: (row) => (
-        <Badge variant={row.role === 'admin' ? 'admin' : row.role === 'hr' ? 'accent' : 'default'}>
+        <Badge variant={row.role === 'host' ? 'danger' : row.role === 'admin' ? 'admin' : row.role === 'hr' ? 'accent' : 'default'}>
           {row.role}
         </Badge>
       ),
@@ -118,6 +145,93 @@ function AdminDashboard() {
         <StatCard title="Other Roles" value={employeeCount} icon={Users} color={theme.colors.chart4} />
       </div>
 
+      {/* Ownership Transfer Form */}
+      <GlassCard style={{ padding: 24, marginBottom: 28 }}>
+        <h3 style={{ margin: '0 0 6px', color: theme.colors.text, fontSize: 16, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8 }}>
+          <ShieldAlert size={18} color={theme.colors.accent} /> Transfer System Ownership
+        </h3>
+        <p style={{ margin: '0 0 20px', color: theme.colors.textSecondary, fontSize: 13, lineHeight: 1.5 }}>
+          Enter any email address to initiate an ownership transfer request. The recipient will receive a link to accept. Once accepted, they will become the sole Owner/Host, and your account will be downgraded to Admin.
+        </p>
+        <form onSubmit={handleTransferRequest} style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
+          <input
+            type="email"
+            placeholder="Recipient's Email Address (e.g. vanshulverma6@gmail.com)"
+            value={transferEmail}
+            onChange={e => setTransferEmail(e.target.value)}
+            style={{
+              flex: 1,
+              minWidth: 260,
+              padding: '12px 16px',
+              background: theme.colors.glass,
+              border: `1px solid ${theme.colors.border}`,
+              borderRadius: 10,
+              color: theme.colors.text,
+              fontSize: 14,
+              fontFamily: 'inherit',
+              outline: 'none',
+            }}
+          />
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={transferLoading}
+            icon={Send}
+            style={{ padding: '12px 24px', height: 'auto' }}
+          >
+            {transferLoading ? 'Generating Link...' : 'Initiate Transfer'}
+          </Button>
+        </form>
+
+        {transferLink && (
+          <div style={{
+            marginTop: 16,
+            padding: '12px 16px',
+            background: 'rgba(108, 99, 255, 0.06)',
+            border: `1.5px dashed ${theme.colors.accent}40`,
+            borderRadius: 10,
+          }}>
+            <div style={{ fontSize: 12, color: theme.colors.textSecondary, marginBottom: 6, fontWeight: 600 }}>
+              🔗 Copy Invite Link (for demo/testing purpose):
+            </div>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <input
+                type="text"
+                readOnly
+                value={transferLink}
+                style={{
+                  flex: 1,
+                  background: 'transparent',
+                  border: 'none',
+                  color: theme.colors.accent,
+                  fontSize: 13,
+                  fontFamily: 'monospace',
+                  outline: 'none',
+                }}
+              />
+              <button
+                onClick={() => {
+                  navigator.clipboard.writeText(transferLink);
+                  toast.success('Link copied to clipboard!');
+                }}
+                style={{
+                  background: theme.colors.glass,
+                  border: `1px solid ${theme.colors.border}`,
+                  padding: '6px 12px',
+                  borderRadius: 6,
+                  color: theme.colors.text,
+                  fontSize: 12,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                Copy
+              </button>
+            </div>
+          </div>
+        )}
+      </GlassCard>
+
       <DataTable
         columns={columns}
         data={users}
@@ -126,7 +240,7 @@ function AdminDashboard() {
         filterOptions={roles}
         emptyMessage="No users found"
         actions={(row) => (
-          row.role !== 'admin' ? (
+          row.role !== 'admin' && row.role !== 'host' ? (
             <Button
               variant="danger"
               size="sm"

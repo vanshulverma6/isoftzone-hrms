@@ -8,17 +8,18 @@ datasource db {
 }
 
 model User {
-  id                Int                @id @default(autoincrement())
-  name              String
-  email             String             @unique
-  password          String
-  role              String             @default("employee")
-  isVerified        Boolean            @default(false)
-  verificationToken String?
-  resetToken        String?
-  resetTokenExpiry  DateTime?
-  createdAt         DateTime           @default(now())
-  updatedAt         DateTime           @updatedAt
+  id                  Int                @id @default(autoincrement())
+  name                String
+  email               String             @unique
+  password            String
+  role                String             @default("employee")
+  isVerified          Boolean            @default(false)
+  verificationToken   String?
+  resetToken          String?
+  resetTokenExpiry    DateTime?
+  forcePasswordChange Boolean            @default(false)
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
 
   refreshTokens     RefreshToken[]
   employeeProfile   EmployeeProfile?
@@ -29,6 +30,7 @@ model User {
   allocatedAssets   AssetAllocation[]  @relation("AllocatedTo")
   allocatedByAssets AssetAllocation[]  @relation("AllocatedBy")
   assetHistory      AssetHistory[]
+  attendance        Attendance[]
 }
 
 model RefreshToken {
@@ -182,4 +184,48 @@ model AuditLog {
   createdAt   DateTime @default(now())
 
   user        User     @relation(fields: [performedBy], references: [id])
+}
+
+model Student {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  phone     String
+  semester  Int
+  city      String
+  domain    String
+  mode      String
+  fees      Float
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Attendance {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  date      DateTime
+  status    String   // Present | Absent | Late | TDC | ASIC | PF
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
+}
+
+model OwnershipTransfer {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  token     String   @unique
+  status    String   @default("pending") // pending | accepted
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+}
+
+model PasswordReset {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
 }

@@ -8,7 +8,7 @@ router.get('/profile', auth, async (req, res) => {
   try {
     const user = await prisma.user.findUnique({
       where: { id: req.user.id },
-      select: { id: true, name: true, email: true, role: true, createdAt: true }
+      select: { id: true, name: true, email: true, role: true, forcePasswordChange: true, createdAt: true }
     });
     if (!user) return res.status(404).json({ message: 'User not found' });
     res.json(user);

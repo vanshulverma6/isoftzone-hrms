@@ -17,6 +17,11 @@ import EditEmployee from '../pages/EditEmployee';
 import Assets from '../pages/Assets';
 import Reports from '../pages/Reports';
 import AddAsset from '../pages/AddAsset';
+import ChangePassword from '../pages/ChangePassword';
+import AcceptOwnership from '../pages/AcceptOwnership';
+import Students from '../pages/Students';
+import Attendance from '../pages/Attendance';
+import SalarySheet from '../pages/SalarySheet';
 
 function AppRoutes() {
   return (
@@ -26,6 +31,8 @@ function AppRoutes() {
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password/:token" element={<ResetPassword />} />
       <Route path="/verify-email/:token" element={<VerifyEmail />} />
+      
+      {/* Protected Routes */}
       <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
       <Route path="/admin" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} />
       <Route path="/employees" element={<ProtectedRoute><EmployeeList /></ProtectedRoute>} />
@@ -36,8 +43,17 @@ function AppRoutes() {
       <Route path="/leave/approval" element={<ProtectedRoute><LeaveApproval /></ProtectedRoute>} />
       <Route path="/assets" element={<ProtectedRoute><Assets /></ProtectedRoute>} />
       <Route path="/assets/add" element={<ProtectedRoute><AddAsset /></ProtectedRoute>} />
-      <Route path="/reports" element={<ProtectedRoute><Reports /></ProtectedRoute>} />
       <Route path="/assets/edit/:id" element={<ProtectedRoute><AddAsset /></ProtectedRoute>} />
+      <Route path="/reports" element={<ProtectedRoute><Reports /></ProtectedRoute>} />
+      
+      {/* New Module Routes */}
+      <Route path="/students" element={<ProtectedRoute><Students /></ProtectedRoute>} />
+      <Route path="/attendance" element={<ProtectedRoute><Attendance /></ProtectedRoute>} />
+      <Route path="/salary-sheet" element={<ProtectedRoute><SalarySheet /></ProtectedRoute>} />
+      <Route path="/change-password" element={<ProtectedRoute><ChangePassword /></ProtectedRoute>} />
+      
+      {/* Public Invitation Accept Route */}
+      <Route path="/accept-ownership/:token" element={<AcceptOwnership />} />
     </Routes>
   );
 }

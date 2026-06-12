@@ -23,7 +23,8 @@ const useAuth = () => {
 
   const getToken = () => localStorage.getItem('token');
 
-  const isAdmin = user?.role === 'admin';
+  const isAdmin = user?.role === 'admin' || user?.role === 'host';
+  const isHost = user?.role === 'host';
   const isHR = user?.role === 'hr';
   const isManager = user?.role === 'manager';
   const canApprove = isAdmin || isHR || isManager;

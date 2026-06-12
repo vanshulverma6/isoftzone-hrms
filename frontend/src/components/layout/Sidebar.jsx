@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard, Users, UserPlus, CalendarPlus, CalendarDays,
   CheckSquare, Shield, LogOut, Moon, Sun, Menu, X, Building2, Package, BarChart2,
+  GraduationCap, DollarSign,
 } from 'lucide-react';
 import { useTheme } from '../../theme/ThemeContext';
 import useAuth from '../../hooks/useAuth';
@@ -13,6 +14,9 @@ const NAV_ITEMS = [
   { path: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { path: '/employees', label: 'Employees', icon: Users },
   { path: '/employees/create', label: 'Add Employee', icon: UserPlus },
+  { path: '/students', label: 'Students', icon: GraduationCap, roles: ['admin', 'hr', 'manager'] },
+  { path: '/attendance', label: 'Attendance Grid', icon: CalendarDays, roles: ['admin', 'hr', 'manager', 'employee'] },
+  { path: '/salary-sheet', label: 'Salary Sheet', icon: DollarSign, roles: ['admin', 'hr'] },
   { path: '/leave/apply', label: 'Apply Leave', icon: CalendarPlus },
   { path: '/leave/my', label: 'My Leaves', icon: CalendarDays },
   { path: '/leave/approval', label: 'Approvals', icon: CheckSquare, roles: ['admin', 'hr', 'manager'] },
@@ -29,9 +33,8 @@ const Sidebar = ({ mobileOpen, setMobileOpen }) => {
 
   const visibleItems = NAV_ITEMS.filter(item => {
     if (!item.roles) return true;
+    if (item.roles.includes(user?.role)) return true;
     if (item.roles.includes('admin') && isAdmin) return true;
-    if (item.path === '/leave/approval' && canApprove) return true;
-    if (item.path === '/assets' && (isAdmin || canApprove)) return true;
     return false;
   });
 
