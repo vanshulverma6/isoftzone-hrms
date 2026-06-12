@@ -2,3 +2,5 @@ node_modules/
 .envfrontend/node_modules
 node_modules/
 .env
+frontend/.cache/
+frontend/node_modules/
